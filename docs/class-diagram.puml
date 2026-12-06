@@ -1,0 +1,207 @@
+@startuml class-diagram
+title Oudluxe Commerce - Classes and Design Patterns
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+
+package "contracts" {
+  interface DomainEvent {
+    +eventId(): UUID
+    +occurredAt(): Instant
+  }
+  class OrderLine <<record>> {
+    sku: String
+    quantity: int
+  }
+  class OrderPlaced <<record>>
+  class OrderConfirmed <<record>>
+  class OrderRejected <<record>>
+  class StockReserved <<record>>
+  class StockRejected <<record>>
+  class LowStock <<record>>
+  DomainEvent <|.. OrderPlaced
+  DomainEvent <|.. OrderConfirmed
+  DomainEvent <|.. OrderRejected
+  DomainEvent <|.. StockReserved
+  DomainEvent <|.. StockRejected
+  DomainEvent <|.. LowStock
+  OrderPlaced o-- OrderLine
+}
+
+package "order-service" {
+  class OrderController <<web>>
+  class ProductController <<web>>
+  class HostingerWebhookController <<web>>
+  class HostingerWebhookAdapter <<Adapter>> {
+    +toCommand(payload): PlaceOrderCommand
+  }
+  class ApiExceptionHandler <<web>>
+
+  class OrderService <<Facade>> {
+    +placeOrder(command): Order
+    +getOrder(id): Order
+  }
+  class CatalogService {
+    +list(currency): ProductListing
+  }
+  class OrderOutcomeService {
+    +confirm(orderId)
+    +reject(orderId, reason)
+  }
+
+  class Order {
+    +confirm(): Order
+    +reject(): Order
+    +builder(): OrderBuilder
+  }
+  class OrderBuilder <<Builder>> {
+    +customerEmail()
+    +channel()
+    +items()
+    +total()
+    +build(): Order
+  }
+  interface OrderState <<State>> {
+    +status(): OrderStatus
+    +confirm(): OrderState
+    +reject(): OrderState
+  }
+  class PendingState <<State>>
+  class ConfirmedState <<State>>
+  class RejectedState <<State>>
+  interface PricingStrategy <<Strategy>> {
+    +price(items): Money
+  }
+  class RetailPricing <<Strategy>>
+  class MarketPricing <<Strategy>>
+  class WholesalePricing <<Strategy>>
+  class PricingStrategyFactory <<Factory>> {
+    +forChannel(channel): PricingStrategy
+  }
+
+  interface OrderRepository <<Repository>>
+  interface CurrencyConverter <<port>> {
+    +rates(): ExchangeRates
+  }
+  interface EventPublisher <<Observer>>
+  interface ProductCatalog <<port>>
+  interface ProcessedEventStore <<port>>
+
+  class InMemoryOrderRepository <<Repository>>
+  class InMemoryProductCatalog
+  class FrankfurterCurrencyAdapter <<Adapter>>
+  class CachingCurrencyConverter <<Proxy>> {
+    -clock: Clock
+    -ttl: Duration
+  }
+  class KafkaEventPublisher <<Observer>>
+  class AbstractEventConsumer <<Template Method>> {
+    +consume(event) {final}
+    #handle(event) {abstract}
+  }
+  class InventoryEventConsumer <<Observer>>
+
+  OrderController --> OrderService
+  HostingerWebhookController --> HostingerWebhookAdapter
+  HostingerWebhookController --> OrderService
+  ProductController --> CatalogService
+  OrderService --> PricingStrategyFactory
+  OrderService --> OrderRepository
+  OrderService --> EventPublisher
+  OrderService --> ProductCatalog
+  OrderService ..> OrderBuilder
+  CatalogService --> CurrencyConverter
+  CatalogService --> ProductCatalog
+  OrderOutcomeService --> OrderRepository
+  OrderOutcomeService --> EventPublisher
+  InventoryEventConsumer --> OrderOutcomeService
+  Order *-- OrderState
+  Order ..> OrderBuilder : built by
+  OrderState <|.. PendingState
+  OrderState <|.. ConfirmedState
+  OrderState <|.. RejectedState
+  PricingStrategy <|.. RetailPricing
+  PricingStrategy <|.. MarketPricing
+  PricingStrategy <|.. WholesalePricing
+  PricingStrategyFactory ..> PricingStrategy : creates
+  OrderRepository <|.. InMemoryOrderRepository
+  ProductCatalog <|.. InMemoryProductCatalog
+  CurrencyConverter <|.. FrankfurterCurrencyAdapter
+  CurrencyConverter <|.. CachingCurrencyConverter
+  CachingCurrencyConverter o-- CurrencyConverter : wraps
+  EventPublisher <|.. KafkaEventPublisher
+  AbstractEventConsumer <|-- InventoryEventConsumer
+  AbstractEventConsumer --> ProcessedEventStore
+}
+
+package "inventory-service" {
+  class StockController <<web>>
+  class InvApiExceptionHandler <<web>>
+  class StockService <<Facade>> {
+    -lock: ReentrantLock
+    +reserve(event: OrderPlaced)
+    +restock(sku, quantity): StockLevel
+    +findAll(): List<StockLevel>
+  }
+  class StockLevel <<record>> {
+    sku: String
+    available: int
+    threshold: int
+    +reserve(quantity): StockLevel
+    +restock(quantity): StockLevel
+    +isLow(): boolean
+  }
+  interface StockRepository <<Repository>>
+  interface InvEventPublisher <<Observer>>
+  interface InvProcessedEventStore <<port>>
+  class InMemoryStockRepository <<Repository>>
+  class InvKafkaEventPublisher <<Observer>>
+  abstract class InvAbstractEventConsumer <<Template Method>> {
+    +consume(event) {final}
+    #handle(event) {abstract}
+  }
+  class OrderEventConsumer <<Observer>>
+
+  StockController --> StockService
+  StockService --> StockRepository
+  StockService --> InvEventPublisher
+  StockService ..> StockLevel
+  StockRepository <|.. InMemoryStockRepository
+  InvEventPublisher <|.. InvKafkaEventPublisher
+  InvAbstractEventConsumer <|-- OrderEventConsumer
+  InvAbstractEventConsumer --> InvProcessedEventStore
+  OrderEventConsumer --> StockService
+}
+
+package "notification-service" {
+  class NotificationService {
+    +orderConfirmed(event)
+    +orderRejected(event)
+    +lowStock(event)
+  }
+  interface Notifier <<port>>
+  class LoggingNotifier
+  class NotifProcessedEventStore <<port>>
+  abstract class NotifAbstractEventConsumer <<Template Method>> {
+    +consume(event) {final}
+    #handle(event) {abstract}
+  }
+  class NotificationEventConsumer <<Observer>>
+
+  NotificationService --> Notifier
+  Notifier <|.. LoggingNotifier
+  NotifAbstractEventConsumer <|-- NotificationEventConsumer
+  NotifAbstractEventConsumer --> NotifProcessedEventStore
+  NotificationEventConsumer --> NotificationService
+}
+
+OrderService ..> OrderPlaced : publishes
+OrderOutcomeService ..> OrderConfirmed : publishes
+OrderOutcomeService ..> OrderRejected : publishes
+StockService ..> StockReserved : publishes
+StockService ..> StockRejected : publishes
+StockService ..> LowStock : publishes
+InventoryEventConsumer ..> DomainEvent : consumes
+OrderEventConsumer ..> DomainEvent : consumes
+NotificationEventConsumer ..> DomainEvent : consumes
+@enduml

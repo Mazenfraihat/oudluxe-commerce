@@ -1,0 +1,56 @@
+@startuml sequence-diagram
+title Place order end to end
+autonumber
+
+actor Customer
+participant OrderController
+participant OrderService
+participant "PricingStrategyFactory" as Factory
+participant OrderRepository
+queue "Kafka\norder-events" as OrderTopic
+participant "Inventory\nconsumer" as InvConsumer
+participant StockService
+queue "Kafka\ninventory-events" as InvTopic
+participant "Order\nconsumer" as OrdConsumer
+participant "Notification\nconsumer" as NotifConsumer
+
+Customer -> OrderController : POST /api/v1/orders
+OrderController -> OrderService : placeOrder(command)
+OrderService -> Factory : forChannel(channel)
+Factory --> OrderService : PricingStrategy
+OrderService -> OrderService : validate and price
+OrderService -> OrderRepository : save(order PENDING)
+OrderService -> OrderTopic : publish OrderPlaced
+OrderService --> OrderController : order
+OrderController --> Customer : 202 Accepted (PENDING)
+
+OrderTopic -> InvConsumer : OrderPlaced
+InvConsumer -> InvConsumer : skip if eventId already processed
+InvConsumer -> StockService : reserve(items) inside one lock
+
+alt all items available
+  StockService --> InvConsumer : reserved
+  InvConsumer -> InvTopic : publish StockReserved
+  opt SKU at or below threshold
+    InvConsumer -> InvTopic : publish LowStock
+    InvTopic -> NotifConsumer : LowStock
+    NotifConsumer -> NotifConsumer : ALERT owner: sku low stock
+  end
+  InvTopic -> OrdConsumer : StockReserved
+  OrdConsumer -> OrderRepository : order.confirm() PENDING -> CONFIRMED
+  OrdConsumer -> OrderTopic : publish OrderConfirmed
+  OrderTopic -> NotifConsumer : OrderConfirmed
+  NotifConsumer -> NotifConsumer : EMAIL to customer: Order confirmed
+else any item short
+  StockService --> InvConsumer : nothing reserved
+  InvConsumer -> InvTopic : publish StockRejected
+  InvTopic -> OrdConsumer : StockRejected
+  OrdConsumer -> OrderRepository : order.reject() PENDING -> REJECTED
+  OrdConsumer -> OrderTopic : publish OrderRejected
+  OrderTopic -> NotifConsumer : OrderRejected
+  NotifConsumer -> NotifConsumer : EMAIL to customer: Order rejected
+end
+
+Customer -> OrderController : GET /api/v1/orders/{id}
+OrderController --> Customer : 200 (CONFIRMED or REJECTED)
+@enduml

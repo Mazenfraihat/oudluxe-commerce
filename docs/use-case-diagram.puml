@@ -1,0 +1,35 @@
+@startuml use-case-diagram
+left to right direction
+skinparam packageStyle rectangle
+title Oudluxe Commerce - Use Cases
+
+actor Customer
+actor Owner
+actor "Hostinger Store" as Hostinger
+actor "Frankfurter API" as Frankfurter
+
+rectangle "Oudluxe Commerce" {
+  usecase "UC-1 Browse products" as UC1
+  usecase "UC-2 Place order" as UC2
+  usecase "UC-3 Reserve stock\n(system)" as UC3
+  usecase "UC-4 Confirm or reject order\n(system)" as UC4
+  usecase "UC-5 Check order status" as UC5
+  usecase "UC-6 Low-stock alert" as UC6
+  usecase "UC-7 Restock" as UC7
+  usecase "UC-8 Receive Hostinger order" as UC8
+}
+
+Customer --> UC1
+Customer --> UC2
+Customer --> UC5
+Owner --> UC7
+Owner --> UC6
+Hostinger --> UC8
+
+UC1 ..> Frankfurter : <<uses>> rates
+UC2 ..> Frankfurter : <<uses>> rates
+UC8 ..> UC2 : <<include>>
+UC2 ..> UC3 : <<triggers>>
+UC3 ..> UC4 : <<triggers>>
+UC3 ..> UC6 : <<triggers>>
+@enduml
