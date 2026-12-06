@@ -1,0 +1,112 @@
+openapi: 3.0.3
+info:
+  title: Oudluxe inventory-service
+  version: 1.0.0
+  description: >
+    REST API of inventory-service, the source of truth for stock per SKU. Reservations
+    happen through Kafka events, so only stock queries and restocking are exposed here.
+servers:
+  - url: http://localhost:8082
+paths:
+  /api/v1/stock:
+    get:
+      summary: List stock for every SKU
+      operationId: listStock
+      responses:
+        '200':
+          description: Current stock levels
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockItem'
+              example:
+                - sku: OUD-AMBER
+                  available: 20
+                  lowStockThreshold: 5
+                - sku: MUSK-WHITE
+                  available: 15
+                  lowStockThreshold: 5
+                - sku: ROSE-TAIF
+                  available: 6
+                  lowStockThreshold: 5
+                - sku: CAR-OUD
+                  available: 1
+                  lowStockThreshold: 1
+  /api/v1/stock/{sku}/restock:
+    post:
+      summary: Add units to a SKU
+      operationId: restock
+      parameters:
+        - name: sku
+          in: path
+          required: true
+          schema:
+            type: string
+          example: ROSE-TAIF
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestockRequest'
+            example:
+              quantity: 10
+      responses:
+        '200':
+          description: The updated stock level
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockItem'
+              example:
+                sku: ROSE-TAIF
+                available: 16
+                lowStockThreshold: 5
+        '400':
+          description: Quantity missing or not positive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: VALIDATION_ERROR
+                message: 'quantity: must be greater than or equal to 1'
+        '404':
+          description: Unknown SKU
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: SKU_NOT_FOUND
+                message: Unknown SKU NOPE
+components:
+  schemas:
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    StockItem:
+      type: object
+      required: [sku, available, lowStockThreshold]
+      properties:
+        sku:
+          type: string
+        available:
+          type: integer
+          minimum: 0
+        lowStockThreshold:
+          type: integer
+    RestockRequest:
+      type: object
+      required: [quantity]
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
