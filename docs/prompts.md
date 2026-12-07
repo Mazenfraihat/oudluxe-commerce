@@ -14,3 +14,19 @@ Install plantuml with brew if missing and export all three to PNG in docs/images
 
 - docs/openapi-order-service.yaml and docs/openapi-inventory-service.yaml (OpenAPI 3.0.3) for every endpoint in the context doc, with request/response schemas, examples, and error responses (400, 404) using {"code","message"}.
 - docs/events.md: every Kafka event with its topic, producer, consumers, and JSON fields. Every event has eventId (UUID) and occurredAt.
+
+## Prompt 4 — Implementation
+
+Maven multi-module: parent pom + modules contracts, order-service, inventory-service, notification-service. Java 25, Spring Boot 4.2.x, Spring Web, Validation, Spring for Apache Kafka (use the JSON serializer/deserializer the current Spring Kafka version supports). Include the Maven wrapper (mvnw). docker-compose.yml at root: one Kafka broker in KRaft mode on localhost:9092. Declare topics order-events and inventory-events as NewTopic beans. Each service: packages web, application, domain, infrastructure; domain is plain Java. Seed data exactly as in the context doc.
+Implement these 10 patterns and name classes clearly:
+1 State: OrderState with PendingState, ConfirmedState, RejectedState; illegal transitions throw.
+2 Strategy: PricingStrategy with RetailPricing (list price), MarketPricing (10% off), WholesalePricing (25% off, minimum 12 units else 400).
+3 Factory: PricingStrategyFactory picks by channel.
+4 Builder: Order.builder().
+5 Adapter: FrankfurterCurrencyAdapter implements CurrencyConverter port, calling GET https://api.frankfurter.dev/v2/rates?base=USD&quotes=JOD,AED with a 2 second timeout; HostingerWebhookAdapter turns the Hostinger order JSON into a PlaceOrderCommand.
+6 Observer: EventPublisher port with a Kafka implementation; @KafkaListener consumers react to events.
+7 Template Method: AbstractEventConsumer.consume(): skip if eventId already processed, call handle(), record eventId.
+8 Repository: OrderRepository and StockRepository ports with in-memory implementations.
+9 Proxy: CachingCurrencyConverter wraps the adapter and caches rates for 1 hour using an injected Clock; on failure returns USD with ratesAvailable=false.
+10 Facade: OrderService.placeOrder() validates, prices, saves, publishes.
+Stock reservation must be all-or-nothing and safe under concurrent orders: reserve all items of one order inside one lock, so two orders can never both take the last unit. After reserving, publish LowStock for any SKU at or below its threshold. notification-service only logs lines like "EMAIL to <email>: Order <id> confirmed" and "ALERT owner: <sku> low stock (<n> left)". Errors return {"code","message"} via @RestControllerAdvice. Ports: 8081, 8082, 8083.
