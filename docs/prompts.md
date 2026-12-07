@@ -49,3 +49,13 @@ git tag before-refactor. Review all src/main code for Clean Code smells: magic n
 README.md: summary, architecture diagram in text, the 3 services and ports, tech stack, setup (prerequisites incl. Docker, docker compose up -d, how to start each service, ./mvnw clean verify), REST endpoints table, Kafka events table, Frankfurter usage and fallback, design patterns table (pattern, classes, why), testing section with counts, demo (scripts/demo.sh), embedded diagram images from docs/images, docs index, and the line "Video: TBD". No emojis.
 Then: if gh is installed and logged in, run gh repo create oudluxe-commerce --public --source=. --push and push tags. Otherwise stop and tell me the exact commands to create the repo and push.
 Finish with a summary: commits made, test counts, pattern-to-class list, and anything I must check by hand.
+
+## Prompt 9 — Architecture rationale
+
+Create docs/02-architecture.md for the distributed design:
+1. Service boundaries: each service, what it owns, what it never touches.
+2. Data responsibilities: which service is the source of truth for orders, stock, notifications; no shared database.
+3. Communication flow: when REST is used (synchronous: client to order-service, order-service to Frankfurter) and when Kafka is used (asynchronous: between services), with the full message flow for a confirmed and a rejected order.
+4. Why this architecture: independent failure (notification down does not stop orders), one source of truth for stock across channels, scaling inventory separately, and the trade-off we accept (eventual consistency: orders start PENDING).
+5. How the refactored code works end to end, request to final notification.
+Link it from the README Docs section. Append this prompt to docs/prompts.md as the next prompt, commit "Step 9: architecture rationale", and push.

@@ -191,6 +191,7 @@ Place order end to end:
 | File | Contents |
 |---|---|
 | [docs/01-context-and-use-cases.md](docs/01-context-and-use-cases.md) | Context, requirements, use cases, seed data, acceptance criteria |
+| [docs/02-architecture.md](docs/02-architecture.md) | Service boundaries, data ownership, REST and Kafka flows, why this architecture and its trade-offs, and the code path from request to notification |
 | [docs/openapi-order-service.yaml](docs/openapi-order-service.yaml) | OpenAPI spec of order-service |
 | [docs/openapi-inventory-service.yaml](docs/openapi-inventory-service.yaml) | OpenAPI spec of inventory-service |
 | [docs/events.md](docs/events.md) | Kafka events, topics, producers, consumers, JSON fields |
