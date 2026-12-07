@@ -29,6 +29,7 @@ class OrderServiceTest {
 
     private final InMemoryOrderRepository repository = new InMemoryOrderRepository();
     private final RecordingEventPublisher publisher = new RecordingEventPublisher();
+    private final Clock clock = Clock.fixed(TestFixtures.NOW, java.time.ZoneOffset.UTC);
     private OrderService service;
 
     @BeforeEach
@@ -37,7 +38,7 @@ class OrderServiceTest {
                 target -> target == CurrencyCode.JOD
                         ? new PriceQuote(CurrencyCode.JOD, new BigDecimal("0.709"), true)
                         : PriceQuote.usd(),
-                repository, publisher, Clock.fixed(TestFixtures.NOW, java.time.ZoneOffset.UTC));
+                repository, publisher, new OrderEvents(clock), clock);
     }
 
     private PlaceOrderCommand command(Channel channel, CurrencyCode currency, String sku, int quantity) {

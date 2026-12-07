@@ -35,7 +35,7 @@ class StockServiceTest {
     void setUp() {
         repository = new InMemoryStockRepository();
         publisher = new RecordingEventPublisher();
-        service = new StockService(repository, publisher, Clock.fixed(NOW, ZoneOffset.UTC));
+        service = new StockService(repository, publisher, new StockEvents(Clock.fixed(NOW, ZoneOffset.UTC)));
     }
 
     private int available(String sku) {

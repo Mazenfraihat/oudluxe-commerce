@@ -1,7 +1,5 @@
 package com.oudluxe.order.application;
 
-import com.oudluxe.contracts.OrderLine;
-import com.oudluxe.contracts.OrderPlaced;
 import com.oudluxe.order.domain.CurrencyConverter;
 import com.oudluxe.order.domain.EventPublisher;
 import com.oudluxe.order.domain.InvalidOrderException;
@@ -26,16 +24,18 @@ public class OrderService {
     private final CurrencyConverter currencyConverter;
     private final OrderRepository orderRepository;
     private final EventPublisher eventPublisher;
+    private final OrderEvents orderEvents;
     private final Clock clock;
 
     public OrderService(ProductCatalog catalog, PricingStrategyFactory pricingStrategyFactory,
                         CurrencyConverter currencyConverter, OrderRepository orderRepository,
-                        EventPublisher eventPublisher, Clock clock) {
+                        EventPublisher eventPublisher, OrderEvents orderEvents, Clock clock) {
         this.catalog = catalog;
         this.pricingStrategyFactory = pricingStrategyFactory;
         this.currencyConverter = currencyConverter;
         this.orderRepository = orderRepository;
         this.eventPublisher = eventPublisher;
+        this.orderEvents = orderEvents;
         this.clock = clock;
     }
 
@@ -51,7 +51,7 @@ public class OrderService {
                 .createdAt(clock.instant())
                 .build();
         orderRepository.save(order);
-        eventPublisher.publish(orderPlacedFor(order));
+        eventPublisher.publish(orderEvents.placed(order));
         return order;
     }
 
@@ -63,12 +63,5 @@ public class OrderService {
         return catalog.findBySku(line.sku())
                 .map(product -> new OrderItem(product.sku(), product.name(), line.quantity(), product.priceUsd()))
                 .orElseThrow(() -> new InvalidOrderException("Unknown SKU " + line.sku()));
-    }
-
-    private OrderPlaced orderPlacedFor(Order order) {
-        List<OrderLine> lines = order.items().stream()
-                .map(item -> new OrderLine(item.sku(), item.quantity()))
-                .toList();
-        return new OrderPlaced(UUID.randomUUID(), clock.instant(), order.id(), order.customerEmail(), lines);
     }
 }

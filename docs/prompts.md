@@ -39,3 +39,7 @@ Acceptance tests: create an acceptance-tests module that boots the services in o
 ## Prompt 6 — Demo script
 
 docker compose up -d, start the 3 services, then run a scripts/demo.sh you create with curl calls for: products in JOD, an ONLINE order, its status, a WHOLESALE order of 12, a WHOLESALE order of 11 (400), two simultaneous CAR-OUD orders, stock, a restock, and the Hostinger webhook sample. Show me the output, then stop the services and docker compose down. Commit scripts/demo.sh.
+
+## Prompt 7 — Refactor for clean code and refactoring summary
+
+git tag before-refactor. Review all src/main code for Clean Code smells: magic numbers, duplication across services or consumers, long methods, unclear names, classes with more than one job. Fix them without changing behavior; all tests must still pass. Create docs/refactoring.md with a table (smell, file, before, after, why it is better), 3 before/after code snippets, and anything you kept on purpose with the reason.

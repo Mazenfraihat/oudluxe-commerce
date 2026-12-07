@@ -22,6 +22,6 @@ public class HostingerWebhookController {
 
     @PostMapping
     public ResponseEntity<OrderResponse> receive(@Valid @RequestBody HostingerWebhookPayload payload) {
-        return OrderController.accepted(orderService.placeOrder(adapter.toCommand(payload)));
+        return OrderResponses.accepted(orderService.placeOrder(adapter.toCommand(payload)));
     }
 }

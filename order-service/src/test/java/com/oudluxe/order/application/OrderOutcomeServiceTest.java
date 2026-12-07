@@ -24,7 +24,7 @@ class OrderOutcomeServiceTest {
     private final InMemoryOrderRepository repository = new InMemoryOrderRepository();
     private final RecordingEventPublisher publisher = new RecordingEventPublisher();
     private final OrderOutcomeService service =
-            new OrderOutcomeService(repository, publisher, Clock.fixed(TestFixtures.NOW, ZoneOffset.UTC));
+            new OrderOutcomeService(repository, publisher, new OrderEvents(Clock.fixed(TestFixtures.NOW, ZoneOffset.UTC)));
     private Order order;
 
     @BeforeEach

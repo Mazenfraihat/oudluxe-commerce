@@ -11,12 +11,17 @@ import org.springframework.web.client.RestClient;
 import java.math.BigDecimal;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class FrankfurterCurrencyAdapter implements CurrencyConverter {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(2);
-    private static final String RATES_PATH = "/v2/rates?base=USD&quotes=JOD,AED";
+    private static final String RATES_PATH = "/v2/rates?base=USD&quotes=" + Arrays.stream(CurrencyCode.values())
+            .filter(currency -> currency != CurrencyCode.USD)
+            .map(Enum::name)
+            .collect(Collectors.joining(","));
 
     private final RestClient restClient;
 

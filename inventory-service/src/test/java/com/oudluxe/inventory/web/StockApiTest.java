@@ -1,6 +1,7 @@
 package com.oudluxe.inventory.web;
 
 import com.oudluxe.inventory.TestFixtures.RecordingEventPublisher;
+import com.oudluxe.inventory.application.StockEvents;
 import com.oudluxe.inventory.application.StockService;
 import com.oudluxe.inventory.infrastructure.InMemoryStockRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,7 +26,7 @@ class StockApiTest {
     @BeforeEach
     void setUp() {
         StockService service = new StockService(new InMemoryStockRepository(), new RecordingEventPublisher(),
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                new StockEvents(Clock.fixed(NOW, ZoneOffset.UTC)));
         mvc = MockMvcBuilders.standaloneSetup(new StockController(service))
                 .setControllerAdvice(new ApiExceptionHandler())
                 .build();

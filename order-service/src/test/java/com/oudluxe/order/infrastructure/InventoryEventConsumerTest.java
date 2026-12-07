@@ -5,6 +5,7 @@ import com.oudluxe.contracts.StockRejected;
 import com.oudluxe.contracts.StockReserved;
 import com.oudluxe.order.TestFixtures;
 import com.oudluxe.order.TestFixtures.RecordingEventPublisher;
+import com.oudluxe.order.application.OrderEvents;
 import com.oudluxe.order.application.OrderOutcomeService;
 import com.oudluxe.order.domain.Order;
 import com.oudluxe.order.domain.state.OrderStatus;
@@ -27,7 +28,7 @@ class InventoryEventConsumerTest {
 
     @BeforeEach
     void setUp() {
-        OrderOutcomeService outcomes = new OrderOutcomeService(repository, publisher, Clock.fixed(NOW, ZoneOffset.UTC));
+        OrderOutcomeService outcomes = new OrderOutcomeService(repository, publisher, new OrderEvents(Clock.fixed(NOW, ZoneOffset.UTC)));
         consumer = new InventoryEventConsumer(new InMemoryProcessedEventStore(), outcomes);
         order = TestFixtures.pendingOrder();
         repository.save(order);

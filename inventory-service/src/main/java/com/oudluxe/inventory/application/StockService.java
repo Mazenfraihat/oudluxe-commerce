@@ -1,10 +1,7 @@
 package com.oudluxe.inventory.application;
 
-import com.oudluxe.contracts.LowStock;
 import com.oudluxe.contracts.OrderLine;
 import com.oudluxe.contracts.OrderPlaced;
-import com.oudluxe.contracts.StockRejected;
-import com.oudluxe.contracts.StockReserved;
 import com.oudluxe.inventory.domain.EventPublisher;
 import com.oudluxe.inventory.domain.StockException;
 import com.oudluxe.inventory.domain.StockLevel;
@@ -12,13 +9,12 @@ import com.oudluxe.inventory.domain.StockRepository;
 import com.oudluxe.inventory.domain.UnknownSkuException;
 import org.springframework.stereotype.Service;
 
-import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 
 @Service
 public class StockService {
@@ -26,12 +22,12 @@ public class StockService {
     private final ReentrantLock lock = new ReentrantLock();
     private final StockRepository repository;
     private final EventPublisher eventPublisher;
-    private final Clock clock;
+    private final StockEvents stockEvents;
 
-    public StockService(StockRepository repository, EventPublisher eventPublisher, Clock clock) {
+    public StockService(StockRepository repository, EventPublisher eventPublisher, StockEvents stockEvents) {
         this.repository = repository;
         this.eventPublisher = eventPublisher;
-        this.clock = clock;
+        this.stockEvents = stockEvents;
     }
 
     public void reserve(OrderPlaced order) {
@@ -39,22 +35,19 @@ public class StockService {
         try {
             reserved = reserveAtomically(order.items());
         } catch (StockException e) {
-            eventPublisher.publish(new StockRejected(UUID.randomUUID(), clock.instant(), order.orderId(), e.getMessage()));
+            eventPublisher.publish(stockEvents.rejected(order.orderId(), e.getMessage()));
             return;
         }
-        eventPublisher.publish(new StockReserved(UUID.randomUUID(), clock.instant(), order.orderId()));
+        eventPublisher.publish(stockEvents.reserved(order.orderId()));
         reserved.stream().filter(StockLevel::isLow).forEach(this::publishLowStock);
     }
 
     public StockLevel restock(String sku, int quantity) {
-        lock.lock();
-        try {
+        return underLock(() -> {
             StockLevel restocked = find(sku).restock(quantity);
             repository.save(restocked);
             return restocked;
-        } finally {
-            lock.unlock();
-        }
+        });
     }
 
     public List<StockLevel> findAll() {
@@ -63,12 +56,18 @@ public class StockService {
 
     private List<StockLevel> reserveAtomically(List<OrderLine> lines) {
         Map<String, Integer> requested = quantitiesBySku(lines);
-        lock.lock();
-        try {
+        return underLock(() -> {
             List<StockLevel> updated = new ArrayList<>();
             requested.forEach((sku, quantity) -> updated.add(find(sku).reserve(quantity)));
             updated.forEach(repository::save);
             return updated;
+        });
+    }
+
+    private <T> T underLock(Supplier<T> action) {
+        lock.lock();
+        try {
+            return action.get();
         } finally {
             lock.unlock();
         }
@@ -85,6 +84,6 @@ public class StockService {
     }
 
     private void publishLowStock(StockLevel level) {
-        eventPublisher.publish(new LowStock(UUID.randomUUID(), clock.instant(), level.sku(), level.available(), level.threshold()));
+        eventPublisher.publish(stockEvents.lowStock(level));
     }
 }

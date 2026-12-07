@@ -4,6 +4,7 @@ import com.oudluxe.contracts.OrderConfirmed;
 import com.oudluxe.contracts.OrderPlaced;
 import com.oudluxe.contracts.StockReserved;
 import com.oudluxe.inventory.TestFixtures.RecordingEventPublisher;
+import com.oudluxe.inventory.application.StockEvents;
 import com.oudluxe.inventory.application.StockService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,7 +28,7 @@ class OrderEventConsumerTest {
     void setUp() {
         repository = new InMemoryStockRepository();
         publisher = new RecordingEventPublisher();
-        StockService service = new StockService(repository, publisher, Clock.fixed(NOW, ZoneOffset.UTC));
+        StockService service = new StockService(repository, publisher, new StockEvents(Clock.fixed(NOW, ZoneOffset.UTC)));
         consumer = new OrderEventConsumer(new InMemoryProcessedEventStore(), service);
     }
 
