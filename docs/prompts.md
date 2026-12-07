@@ -43,3 +43,9 @@ docker compose up -d, start the 3 services, then run a scripts/demo.sh you creat
 ## Prompt 7 — Refactor for clean code and refactoring summary
 
 git tag before-refactor. Review all src/main code for Clean Code smells: magic numbers, duplication across services or consumers, long methods, unclear names, classes with more than one job. Fix them without changing behavior; all tests must still pass. Create docs/refactoring.md with a table (smell, file, before, after, why it is better), 3 before/after code snippets, and anything you kept on purpose with the reason.
+
+## Prompt 8 — README and GitHub
+
+README.md: summary, architecture diagram in text, the 3 services and ports, tech stack, setup (prerequisites incl. Docker, docker compose up -d, how to start each service, ./mvnw clean verify), REST endpoints table, Kafka events table, Frankfurter usage and fallback, design patterns table (pattern, classes, why), testing section with counts, demo (scripts/demo.sh), embedded diagram images from docs/images, docs index, and the line "Video: TBD". No emojis.
+Then: if gh is installed and logged in, run gh repo create oudluxe-commerce --public --source=. --push and push tags. Otherwise stop and tell me the exact commands to create the repo and push.
+Finish with a summary: commits made, test counts, pattern-to-class list, and anything I must check by hand.
