@@ -30,3 +30,8 @@ Implement these 10 patterns and name classes clearly:
 9 Proxy: CachingCurrencyConverter wraps the adapter and caches rates for 1 hour using an injected Clock; on failure returns USD with ratesAvailable=false.
 10 Facade: OrderService.placeOrder() validates, prices, saves, publishes.
 Stock reservation must be all-or-nothing and safe under concurrent orders: reserve all items of one order inside one lock, so two orders can never both take the last unit. After reserving, publish LowStock for any SKU at or below its threshold. notification-service only logs lines like "EMAIL to <email>: Order <id> confirmed" and "ALERT owner: <sku> low stock (<n> left)". Errors return {"code","message"} via @RestControllerAdvice. Ports: 8081, 8082, 8083.
+
+## Prompt 5 — Unit and acceptance tests
+
+Unit tests for every pattern class: each state transition, each pricing strategy with exact totals, the factory, the builder validation, the webhook adapter, the caching proxy with a fake clock and a failing converter, the template-method duplicate skip, and a concurrency test where 2 threads reserve the last CAR-OUD and exactly one succeeds.
+Acceptance tests: create an acceptance-tests module that boots the services in one JVM against spring-kafka-test EmbeddedKafka on random ports, with Frankfurter replaced by a local stub HTTP server (no internet in tests). One test per acceptance criterion, named AC1_... to AC12_..., using Awaitility for async results. AC-10 boots without notification-service. Run ./mvnw clean verify and make everything pass. Print a table of test classes with counts.

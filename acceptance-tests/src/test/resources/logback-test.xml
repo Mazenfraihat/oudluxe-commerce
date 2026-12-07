@@ -1,0 +1,11 @@
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+    <appender name="CAPTURE" class="com.oudluxe.acceptance.LogCapture"/>
+    <logger name="com.oudluxe.notification.infrastructure.LoggingNotifier" level="INFO">
+        <appender-ref ref="CAPTURE"/>
+    </logger>
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

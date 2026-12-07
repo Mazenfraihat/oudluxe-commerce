@@ -21,6 +21,7 @@
         <module>order-service</module>
         <module>inventory-service</module>
         <module>notification-service</module>
+        <module>acceptance-tests</module>
     </modules>
 
     <properties>
