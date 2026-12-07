@@ -35,3 +35,7 @@ Stock reservation must be all-or-nothing and safe under concurrent orders: reser
 
 Unit tests for every pattern class: each state transition, each pricing strategy with exact totals, the factory, the builder validation, the webhook adapter, the caching proxy with a fake clock and a failing converter, the template-method duplicate skip, and a concurrency test where 2 threads reserve the last CAR-OUD and exactly one succeeds.
 Acceptance tests: create an acceptance-tests module that boots the services in one JVM against spring-kafka-test EmbeddedKafka on random ports, with Frankfurter replaced by a local stub HTTP server (no internet in tests). One test per acceptance criterion, named AC1_... to AC12_..., using Awaitility for async results. AC-10 boots without notification-service. Run ./mvnw clean verify and make everything pass. Print a table of test classes with counts.
+
+## Prompt 6 — Demo script
+
+docker compose up -d, start the 3 services, then run a scripts/demo.sh you create with curl calls for: products in JOD, an ONLINE order, its status, a WHOLESALE order of 12, a WHOLESALE order of 11 (400), two simultaneous CAR-OUD orders, stock, a restock, and the Hostinger webhook sample. Show me the output, then stop the services and docker compose down. Commit scripts/demo.sh.
