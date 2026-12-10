@@ -2,7 +2,7 @@
 
 A distributed order and inventory backend for Oudluxe, a seller of fragrance oils. Three independent Spring Boot services take orders from the online store, market booths and wholesale partners, reserve stock so a bottle is never sold twice, price each order by channel, show prices in USD, JOD and AED, and alert the owner when a scent runs low. The services talk to each other only through Kafka events; each one owns its data, kept in memory.
 
-Video: TBD
+Video: https://youtu.be/VEWCxfhH6o8
 
 ## Architecture
 
